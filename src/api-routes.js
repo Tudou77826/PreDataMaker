@@ -43,6 +43,7 @@ router.post('/parse', (req, res) => {
         nullable: f.nullable,
         unique: f.unique,
         comment: f.comment,
+        enumValues: f.enumValues || [],
       })),
     }));
 

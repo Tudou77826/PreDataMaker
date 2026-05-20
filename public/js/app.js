@@ -374,6 +374,22 @@ async function generateSQL() {
     return;
   }
 
+  const partialData = collectPartialData();
+
+  if (Object.keys(partialData).length === 0) {
+    setStatus('请先在「补充数据」中为至少一张表提供真实数据');
+    switchStep('preview');
+    document.querySelector('.sub-tab[data-sub="csv"]').click();
+    return;
+  }
+
+  const errors = validatePartialData(partialData);
+  if (errors.length > 0) {
+    setStatus(`数据校验失败: ${errors.length} 个错误`);
+    showValidationError(errors);
+    return;
+  }
+
   const yamlInput = document.getElementById('yaml-input').value.trim();
   const model = document.getElementById('sel-model').value;
   const thinking = document.getElementById('chk-thinking').checked;
@@ -394,8 +410,6 @@ async function generateSQL() {
   switchStep('output');
 
   try {
-    const partialData = collectPartialData();
-
     const resp = await fetch('/api/generate/stream', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -831,6 +845,96 @@ function edgePt(cx, cy, w, h, tx, ty) {
   const hw = w / 2, hh = h / 2;
   const s = Math.abs(dx) * hh > Math.abs(dy) * hw ? hw / Math.abs(dx) : hh / Math.abs(dy);
   return { x: cx + dx * s, y: cy + dy * s };
+}
+
+// ========== 数据校验 ==========
+
+function validatePartialData(partialData) {
+  const errors = [];
+  if (!PDM.parsedModel) return errors;
+
+  const tables = PDM.parsedModel.tables;
+  const tableMap = {};
+  tables.forEach(t => { tableMap[t.name] = t; });
+
+  // 1. 逐表逐行校验字段约束
+  for (const [tableName, rows] of Object.entries(partialData)) {
+    const table = tableMap[tableName];
+    if (!table) continue;
+
+    const fieldMap = {};
+    table.fields.forEach(f => { fieldMap[f.name] = f; });
+
+    const pkValues = new Set();
+
+    rows.forEach((row, rowIdx) => {
+      const rowNum = rowIdx + 1;
+
+      for (const [col, val] of Object.entries(row)) {
+        const field = fieldMap[col];
+        if (!field) continue;
+
+        // 枚举值
+        if (field.enumValues && field.enumValues.length > 0 && val) {
+          if (!field.enumValues.includes(val)) {
+            errors.push(`${tableName} 第 ${rowNum} 行: "${col}" 的值 "${val}" 不在 [${field.enumValues.join(', ')}] 中`);
+          }
+        }
+
+        // PK 唯一性
+        if (field.pk && val) {
+          if (pkValues.has(val)) {
+            errors.push(`${tableName}: 主键 "${col}" 值 "${val}" 重复（第 ${rowNum} 行）`);
+          }
+          pkValues.add(val);
+        }
+      }
+    });
+  }
+
+  // 2. 基于 relationships 校验业务引用完整性
+  const relationships = PDM.parsedModel.relationships || [];
+  for (const rel of relationships) {
+    const parentTable = rel.from.entity;
+    const parentField = rel.from.field;
+    const childTable = rel.to.entity;
+    const childField = rel.to.field;
+
+    const childRows = partialData[childTable];
+    if (!childRows) continue; // 子表没提供数据，跳过
+
+    // 收集父表所有已知值（从用户数据或 YAML partial_data）
+    let parentValues = [];
+    const parentRows = partialData[parentTable];
+    if (parentRows) {
+      parentValues = parentRows.map(r => r[parentField]).filter(Boolean);
+    }
+
+    // 如果父表有数据，校验子表引用
+    if (parentValues.length === 0) continue;
+
+    childRows.forEach((row, rowIdx) => {
+      const val = row[childField];
+      if (!val) return; // 空值跳过，系统会自动填充
+      if (!parentValues.includes(val)) {
+        errors.push(`${childTable} 第 ${rowIdx + 1} 行: "${childField}" = "${val}" 在 ${parentTable}.${parentField} 中找不到对应值（关系: ${rel.name}）`);
+      }
+    });
+  }
+
+  return errors;
+}
+
+function showValidationError(errors) {
+  switchStep('preview');
+  const container = document.getElementById('preview-content');
+  const existing = container.querySelector('.error-list');
+  if (existing) existing.remove();
+
+  let html = '<div class="error-list"><strong>数据校验失败:</strong><ul>';
+  errors.forEach(e => { html += `<li>${escHtml(e)}</li>`; });
+  html += '</ul></div>';
+  container.insertAdjacentHTML('afterbegin', html);
 }
 
 // ========== 工具函数 ==========

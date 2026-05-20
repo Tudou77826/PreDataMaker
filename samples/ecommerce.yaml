@@ -1,0 +1,218 @@
+metadata:
+  name: "电商数据库"
+  description: "在线商城数据库模式"
+
+entities:
+  users:
+    comment: "用户表"
+    row_count: 8
+    fields:
+      - name: id
+        type: serial
+        pk: true
+      - name: username
+        type: varchar(50)
+        unique: true
+        nullable: false
+        comment: "用户名"
+      - name: email
+        type: varchar(255)
+        unique: true
+        nullable: false
+        comment: "邮箱地址"
+      - name: phone
+        type: varchar(20)
+        nullable: true
+        comment: "手机号码"
+      - name: password_hash
+        type: varchar(128)
+        nullable: false
+        comment: "密码哈希"
+      - name: role
+        type: varchar(20)
+        nullable: false
+        default: "user"
+        enum_values: [admin, user, vip, guest]
+        comment: "用户角色"
+      - name: created_at
+        type: timestamptz
+        nullable: false
+        default: "now()"
+        comment: "注册时间"
+
+  categories:
+    comment: "商品分类"
+    row_count: 5
+    fields:
+      - name: id
+        type: serial
+        pk: true
+      - name: name
+        type: varchar(100)
+        unique: true
+        nullable: false
+        comment: "分类名称"
+      - name: description
+        type: text
+        nullable: true
+        comment: "分类描述"
+
+  products:
+    comment: "商品表"
+    row_count: 15
+    fields:
+      - name: id
+        type: serial
+        pk: true
+      - name: name
+        type: varchar(200)
+        nullable: false
+        comment: "商品名称"
+      - name: description
+        type: text
+        nullable: true
+        comment: "商品描述"
+      - name: price
+        type: decimal(10,2)
+        nullable: false
+        comment: "商品价格"
+      - name: stock
+        type: integer
+        nullable: false
+        comment: "库存数量"
+      - name: category_id
+        type: integer
+        nullable: true
+        fk: categories.id
+        comment: "所属分类"
+      - name: created_at
+        type: timestamptz
+        default: "now()"
+
+  orders:
+    comment: "订单表"
+    row_count: 20
+    fields:
+      - name: id
+        type: serial
+        pk: true
+      - name: user_id
+        type: integer
+        nullable: false
+        fk: users.id
+        comment: "下单用户"
+      - name: status
+        type: varchar(20)
+        nullable: false
+        default: "pending"
+        enum_values: [pending, paid, shipped, delivered, cancelled]
+        comment: "订单状态"
+      - name: total_amount
+        type: decimal(12,2)
+        nullable: false
+        comment: "订单总金额"
+      - name: shipping_address
+        type: text
+        nullable: true
+        comment: "收货地址"
+      - name: created_at
+        type: timestamptz
+        default: "now()"
+
+  order_items:
+    comment: "订单明细"
+    row_count: 40
+    fields:
+      - name: id
+        type: serial
+        pk: true
+      - name: order_id
+        type: integer
+        nullable: false
+        fk: orders.id
+        comment: "所属订单"
+      - name: product_id
+        type: integer
+        nullable: false
+        fk: products.id
+        comment: "商品"
+      - name: quantity
+        type: integer
+        nullable: false
+        comment: "购买数量"
+      - name: unit_price
+        type: decimal(10,2)
+        nullable: false
+        comment: "成交单价"
+
+  tags:
+    comment: "标签"
+    row_count: 8
+    fields:
+      - name: id
+        type: serial
+        pk: true
+      - name: name
+        type: varchar(50)
+        unique: true
+        nullable: false
+        comment: "标签名称"
+
+  product_tags:
+    comment: "商品-标签关联（多对多）"
+    row_count: 25
+    fields:
+      - name: product_id
+        type: integer
+        pk: true
+        fk: products.id
+      - name: tag_id
+        type: integer
+        pk: true
+        fk: tags.id
+
+relationships:
+  - name: "user_orders"
+    type: "1:N"
+    from: { entity: users, field: id }
+    to:   { entity: orders, field: user_id }
+
+  - name: "category_products"
+    type: "1:N"
+    from: { entity: categories, field: id }
+    to:   { entity: products, field: category_id }
+
+  - name: "order_order_items"
+    type: "1:N"
+    from: { entity: orders, field: id }
+    to:   { entity: order_items, field: order_id }
+
+  - name: "product_order_items"
+    type: "1:N"
+    from: { entity: products, field: id }
+    to:   { entity: order_items, field: product_id }
+
+  - name: "product_tags"
+    type: "N:N"
+    from: { entity: products, field: id }
+    to:   { entity: tags, field: id }
+    junction_table: product_tags
+
+partial_data:
+  users:
+    - { username: "admin", email: "admin@example.com", role: "admin", phone: "13800138000" }
+    - { username: "zhangsan", email: "zhang@example.com", role: "vip" }
+    - { username: "lisi", email: "lisi@example.com" }
+
+  categories:
+    - { name: "电子产品", description: "手机、电脑、配件等" }
+    - { name: "图书", description: "各类书籍" }
+    - { name: "服装", description: "男装女装童装" }
+    - { name: "食品", description: "零食、饮料、生鲜" }
+    - { name: "家居", description: "家具、装饰、日用品" }
+
+  tags:
+    - { name: "热销" }
+    - { name: "新品" }
+    - { name: "折扣" }
+    - { name: "推荐" }

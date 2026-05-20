@@ -1,0 +1,140 @@
+metadata:
+  name: "博客系统"
+  description: "博客文章管理系统"
+
+entities:
+  authors:
+    comment: "作者"
+    row_count: 6
+    fields:
+      - name: id
+        type: serial
+        pk: true
+      - name: name
+        type: varchar(100)
+        nullable: false
+        comment: "作者姓名"
+      - name: email
+        type: varchar(255)
+        unique: true
+        nullable: false
+        comment: "邮箱"
+      - name: bio
+        type: text
+        nullable: true
+        comment: "个人简介"
+      - name: created_at
+        type: timestamptz
+        default: "now()"
+
+  posts:
+    comment: "文章"
+    row_count: 15
+    fields:
+      - name: id
+        type: serial
+        pk: true
+      - name: title
+        type: varchar(200)
+        nullable: false
+        comment: "文章标题"
+      - name: content
+        type: text
+        nullable: false
+        comment: "文章内容"
+      - name: author_id
+        type: integer
+        nullable: false
+        fk: authors.id
+        comment: "作者"
+      - name: status
+        type: varchar(20)
+        nullable: false
+        default: "draft"
+        enum_values: [draft, published, archived]
+        comment: "发布状态"
+      - name: published_at
+        type: timestamptz
+        nullable: true
+        comment: "发布时间"
+      - name: created_at
+        type: timestamptz
+        default: "now()"
+
+  tags:
+    comment: "标签"
+    row_count: 8
+    fields:
+      - name: id
+        type: serial
+        pk: true
+      - name: name
+        type: varchar(50)
+        unique: true
+        nullable: false
+        comment: "标签名称"
+
+  post_tags:
+    comment: "文章-标签关联"
+    row_count: 20
+    fields:
+      - name: post_id
+        type: integer
+        pk: true
+        fk: posts.id
+      - name: tag_id
+        type: integer
+        pk: true
+        fk: tags.id
+
+  comments:
+    comment: "评论"
+    row_count: 30
+    fields:
+      - name: id
+        type: serial
+        pk: true
+      - name: post_id
+        type: integer
+        nullable: false
+        fk: posts.id
+        comment: "所属文章"
+      - name: author_name
+        type: varchar(100)
+        nullable: false
+        comment: "评论者姓名"
+      - name: content
+        type: text
+        nullable: false
+        comment: "评论内容"
+      - name: created_at
+        type: timestamptz
+        default: "now()"
+
+relationships:
+  - name: "author_posts"
+    type: "1:N"
+    from: { entity: authors, field: id }
+    to:   { entity: posts, field: author_id }
+
+  - name: "post_comments"
+    type: "1:N"
+    from: { entity: posts, field: id }
+    to:   { entity: comments, field: post_id }
+
+  - name: "post_tags_rel"
+    type: "N:N"
+    from: { entity: posts, field: id }
+    to:   { entity: tags, field: id }
+    junction_table: post_tags
+
+partial_data:
+  authors:
+    - { name: "鲁迅", email: "luxun@blog.com", bio: "著名作家" }
+    - { name: "老舍", email: "laoshe@blog.com" }
+
+  tags:
+    - { name: "技术" }
+    - { name: "生活" }
+    - { name: "旅行" }
+    - { name: "读书" }

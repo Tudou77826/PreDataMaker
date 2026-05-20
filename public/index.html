@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PreDataMaker</title>
+  <link rel="stylesheet" href="/css/main.css">
+  <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.1/dist/js-yaml.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+</head>
+<body>
+
+  <!-- 左侧栏 -->
+  <aside id="sidebar">
+    <div class="sb-brand">PreDataMaker</div>
+
+    <div class="sb-section">
+      <select id="sel-model" class="sel"></select>
+      <label class="toggle-label">
+        <input type="checkbox" id="chk-thinking" checked>
+        <span class="toggle-switch"></span>
+        <span>思考</span>
+      </label>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-label">步骤</div>
+      <button class="sb-step active" data-step="edit"><span class="sn">1</span> 编辑 ER 模型</button>
+      <button class="sb-step" data-step="preview" disabled><span class="sn">2</span> 预览结构 & 数据</button>
+      <button class="sb-step" data-step="output" disabled><span class="sn">3</span> SQL 输出</button>
+    </div>
+
+    <div class="sb-section">
+      <select id="sel-sample" class="sel">
+        <option value="">示例模板...</option>
+        <option value="ecommerce">电商（7 表）</option>
+        <option value="blog">博客（5 表）</option>
+        <option value="hr">HR（4 表，循环依赖）</option>
+      </select>
+      <button id="btn-parse" class="btn btn-primary btn-block">解析 ER 模型</button>
+      <button id="btn-generate" class="btn btn-success btn-block" disabled>生成 SQL</button>
+    </div>
+
+    <div class="sb-bottom">
+      <div class="sb-btns">
+        <button id="btn-download" class="btn btn-outline sb-btn-half" disabled>下载 .sql</button>
+        <button id="btn-copy" class="btn btn-outline sb-btn-half" disabled>复制</button>
+      </div>
+      <button id="btn-help" class="btn-icon" title="帮助">?</button>
+      <div id="status-bar">就绪</div>
+    </div>
+  </aside>
+
+  <!-- 主内容区 -->
+  <main id="main">
+    <section id="view-edit" class="view active">
+      <textarea id="yaml-input" spellcheck="false"
+        placeholder="在此粘贴 ER 图的 YAML 定义。
+
+也可以从左侧选择一个示例模板开始。
+
+格式示例:
+metadata:
+  name: 数据库名称
+
+entities:
+  表名:
+    row_count: 10
+    fields:
+      - name: id
+        type: serial
+        pk: true
+      - name: name
+        type: varchar(100)
+        comment: 名称"></textarea>
+    </section>
+
+    <section id="view-preview" class="view">
+      <div class="sub-tabs">
+        <button class="sub-tab active" data-sub="schema">结构预览</button>
+        <button class="sub-tab" data-sub="csv">补充数据 (CSV)</button>
+      </div>
+      <div id="sub-schema" class="sub-content active">
+        <div id="preview-content">
+          <div class="empty-state"><h3>等待解析</h3><p>请先填写 ER 定义，然后点击「解析」</p></div>
+        </div>
+      </div>
+      <div id="sub-csv" class="sub-content">
+        <div id="partial-data-area">
+          <div class="empty-state"><h3>先解析 ER 定义</h3><p>解析后可在此粘贴 CSV 数据</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-output" class="view">
+      <pre id="sql-output">-- 点击「生成 SQL」开始</pre>
+    </section>
+  </main>
+
+  <!-- 帮助弹窗 -->
+  <div id="help-modal" class="modal hidden">
+    <div class="modal-content">
+      <h2>使用帮助</h2>
+      <button class="modal-close">&times;</button>
+      <div class="help-body">
+        <h3>三步生成测试数据</h3>
+        <ol>
+          <li><strong>定义模型</strong> — 粘贴或编写 ER 图的 YAML 定义</li>
+          <li><strong>预览确认</strong> — 查看表结构和关系，可粘贴 CSV 补充数据</li>
+          <li><strong>生成输出</strong> — 获得完整 INSERT 脚本</li>
+        </ol>
+        <h3>LLM 智能填充</h3>
+        <p>AI 根据字段注释生成真实业务数据。技术字段由本地算法生成。</p>
+        <h3>CSV 格式</h3>
+        <p>首行是字段名，后续行是数据值，留空字段自动生成。</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

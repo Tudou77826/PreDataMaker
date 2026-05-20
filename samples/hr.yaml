@@ -1,0 +1,144 @@
+metadata:
+  name: "HR系统"
+  description: "人力资源管理系统（含循环依赖示例）"
+
+entities:
+  departments:
+    comment: "部门"
+    row_count: 5
+    fields:
+      - name: id
+        type: serial
+        pk: true
+      - name: name
+        type: varchar(100)
+        unique: true
+        nullable: false
+        comment: "部门名称"
+      - name: manager_id
+        type: integer
+        nullable: true
+        fk: employees.id
+        comment: "部门经理（循环依赖：employees.department_id -> departments.id）"
+      - name: budget
+        type: decimal(12,2)
+        nullable: true
+        comment: "部门预算"
+
+  employees:
+    comment: "员工"
+    row_count: 12
+    fields:
+      - name: id
+        type: serial
+        pk: true
+      - name: name
+        type: varchar(100)
+        nullable: false
+        comment: "员工姓名"
+      - name: email
+        type: varchar(255)
+        unique: true
+        nullable: false
+        comment: "邮箱"
+      - name: department_id
+        type: integer
+        nullable: false
+        fk: departments.id
+        comment: "所属部门"
+      - name: salary
+        type: decimal(10,2)
+        nullable: false
+        comment: "月薪"
+      - name: hire_date
+        type: date
+        nullable: false
+        comment: "入职日期"
+      - name: status
+        type: varchar(20)
+        default: "active"
+        enum_values: [active, inactive, on_leave]
+        comment: "在职状态"
+
+  projects:
+    comment: "项目"
+    row_count: 6
+    fields:
+      - name: id
+        type: serial
+        pk: true
+      - name: name
+        type: varchar(200)
+        nullable: false
+        comment: "项目名称"
+      - name: description
+        type: text
+        nullable: true
+        comment: "项目描述"
+      - name: department_id
+        type: integer
+        nullable: false
+        fk: departments.id
+        comment: "负责部门"
+      - name: start_date
+        type: date
+        nullable: false
+        comment: "开始日期"
+      - name: end_date
+        type: date
+        nullable: true
+        comment: "结束日期"
+      - name: status
+        type: varchar(20)
+        default: "planning"
+        enum_values: [planning, in_progress, completed, cancelled]
+        comment: "项目状态"
+
+  employee_projects:
+    comment: "员工-项目关联"
+    row_count: 15
+    fields:
+      - name: employee_id
+        type: integer
+        pk: true
+        fk: employees.id
+      - name: project_id
+        type: integer
+        pk: true
+        fk: projects.id
+      - name: role
+        type: varchar(50)
+        nullable: true
+        comment: "项目中的角色"
+
+relationships:
+  - name: "department_manager"
+    type: "1:1"
+    from: { entity: employees, field: id }
+    to:   { entity: departments, field: manager_id }
+
+  - name: "department_employees"
+    type: "1:N"
+    from: { entity: departments, field: id }
+    to:   { entity: employees, field: department_id }
+
+  - name: "department_projects"
+    type: "1:N"
+    from: { entity: departments, field: id }
+    to:   { entity: projects, field: department_id }
+
+  - name: "employee_projects_rel"
+    type: "N:N"
+    from: { entity: employees, field: id }
+    to:   { entity: projects, field: id }
+    junction_table: employee_projects
+
+partial_data:
+  departments:
+    - { name: "技术部", budget: 500000 }
+    - { name: "市场部", budget: 300000 }
+    - { name: "人力资源部", budget: 200000 }
+
+  employees:
+    - { name: "王经理", email: "wang@company.com", salary: 35000 }
+    - { name: "李工程师", email: "li@company.com", salary: 25000 }

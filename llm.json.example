@@ -1,0 +1,5 @@
+{
+  "baseUrl": "https://coding.dashscope.aliyuncs.com/v1",
+  "authToken": "your-api-token-here",
+  "models": ["qwen3.6-plus", "MiniMax-M2.5"]
+}

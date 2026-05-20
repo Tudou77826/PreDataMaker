@@ -1,0 +1,16 @@
+{
+  "name": "predatamaker",
+  "version": "1.0.0",
+  "description": "基于ER图 + LLM 自动生成PostgreSQL INSERT脚本",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "js-yaml": "^4.1.1"
+  },
+  "license": "MIT"
+}
